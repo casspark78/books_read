@@ -1,11 +1,14 @@
 const KEY = 'books-read-v1';
 const REVIEW_DAYS = [3, 7];
+const FIT_MAX = 19; // 한 화면 맞춤의 글자 크기 범위(px)
+const FIT_MIN = 14;
 const app = document.getElementById('app');
 
 // ---------- 저장 ----------
 // records[id] = { dates: ['YYYY-MM-DD'], score, memo, reviews }, progress[id] = 펼친 장 수(1~5)
 const state = { records: {}, progress: {}, size: '1', theme: 'auto' };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch { /* 손상된 기록은 무시 */ }
+if (state.size !== '2') state.size = '1'; // 예전 ‘작게’ 설정은 한 화면 맞춤으로
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
@@ -47,6 +50,7 @@ function applySettings() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.dataset.size = state.size;
   document.querySelector('meta[name=theme-color]').content = dark ? '#171219' : '#f5f3f6';
+  dispatchEvent(new Event('settingschange'));
 }
 darkQuery.addEventListener('change', applySettings);
 
@@ -59,7 +63,7 @@ function openSettings() {
       }), h('span', {}, label))));
   const dialog = h('dialog', { 'aria-label': '보기 설정', onclose: () => dialog.remove() },
     h('form', { method: 'dialog' },
-      group('글자 크기', 'size', [['0', '작게'], ['1', '보통'], ['2', '크게']]),
+      group('글자 크기', 'size', [['1', '한 화면에 맞춤'], ['2', '크게']]),
       group('화면', 'theme', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']]),
       h('button', { class: 'btn' }, '닫기')));
   document.body.append(dialog);
@@ -147,29 +151,30 @@ function readerView(book) {
 
   const pages = book.pages.map((p, i) => h('article', { class: 'page', tabindex: '-1', 'aria-label': `${total}장 중 ${i + 1}장` },
     h('p', { class: 'label' }, p.label), h('h2', {}, p.title), p.blocks.map(b => blocks[b.type](b))));
+  // 5장에서 한 번 더 넘기면 나오는 마지막 화면
+  const end = h('section', { class: 'page end', 'aria-label': '다 읽음' },
+    h('h2', {}, '다섯 장을 다 읽었어요'),
+    h('p', {}, book.oneLine),
+    h('a', { class: 'btn', href: `#/finish/${book.id}` }, '퀴즈로 확인하기'));
   const track = h('div', { class: 'pages', onscroll: () => {
     const i = Math.round(track.scrollLeft / track.clientWidth);
-    if (i !== current && pages[i]) show(i);
-  } }, pages);
+    if (i !== current && i <= total) show(i);
+  } }, pages, end);
   const count = h('span', { class: 'muted', 'aria-live': 'polite' });
-  const prev = h('button', { class: 'btn plain', onclick: () => go(target - 1) }, '이전');
-  const next = h('button', { class: 'btn', onclick: () => (target === total - 1 ? (location.hash = `#/finish/${book.id}`) : go(target + 1)) });
   let barRow = bars(0);
   let target = current; // 스크롤이 끝나기 전에 연달아 눌러도 장을 건너뛰지 않도록 따로 기억
 
   function go(i) {
-    target = Math.min(Math.max(i, 0), total - 1);
+    target = Math.min(Math.max(i, 0), total);
     track.scrollTo({ left: target * track.clientWidth, behavior: smooth });
   }
   function show(i) {
     current = target = i;
-    state.progress[book.id] = i + 1;
+    const page = Math.min(i + 1, total);
+    state.progress[book.id] = page;
     save();
-    pages.forEach((p, n) => { p.inert = n !== i; });
-    count.textContent = `${i + 1} / ${total}`;
-    prev.disabled = i === 0;
-    next.textContent = i === total - 1 ? '퀴즈로 확인하기' : '다음 장';
-    const fresh = bars(i + 1);
+    count.textContent = `${page} / ${total}`;
+    const fresh = bars(page);
     barRow.replaceWith(fresh);
     barRow = fresh;
   }
@@ -181,19 +186,33 @@ function readerView(book) {
         h('h1', { class: 'name', tabindex: '-1' }, book.title, ' ', count),
         settingsButton()),
       barRow),
-    track,
-    h('footer', {}, prev, next));
+    track);
 
-  const align = () => { track.scrollLeft = current * track.clientWidth; };
+  // 다섯 장이 모두 한 화면에 들어가는 가장 큰 글자를 고른다. 아주 작은 화면에서는 최소 크기로 두고 세로 스크롤한다
+  function layout() {
+    view.style.removeProperty('--read');
+    if (state.size !== '2') {
+      for (let px = FIT_MAX; px >= FIT_MIN; px -= 0.25) {
+        view.style.setProperty('--read', `${px}px`);
+        if (pages.every(p => p.scrollHeight <= p.clientHeight)) break;
+      }
+    }
+    track.scrollLeft = current * track.clientWidth;
+  }
   const onKey = e => {
     if (document.querySelector('dialog[open]')) return;
     if (e.key === 'ArrowRight') go(target + 1);
     if (e.key === 'ArrowLeft') go(target - 1);
   };
   addEventListener('keydown', onKey);
-  addEventListener('resize', align);
-  cleanup = () => { removeEventListener('keydown', onKey); removeEventListener('resize', align); };
-  afterMount = () => { align(); show(current); };
+  addEventListener('resize', layout);
+  addEventListener('settingschange', layout);
+  cleanup = () => {
+    removeEventListener('keydown', onKey);
+    removeEventListener('resize', layout);
+    removeEventListener('settingschange', layout);
+  };
+  afterMount = () => { layout(); show(current); };
   return view;
 }
 
