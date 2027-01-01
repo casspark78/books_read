@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "하루 한 권",
+  "short_name": "하루 한 권",
+  "description": "꼭 읽어야 할 책을 하루 한 권, 다섯 장으로",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3f6",
+  "theme_color": "#f5f3f6",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
