@@ -38,7 +38,7 @@
 
 ## 4. 쓰기
 
-`books/christmas-carol.json`을 말투와 난이도의 본보기로 `books/<id>.json`을 만듭니다. `id`는 영문 소문자, 숫자, 하이픈만 씁니다.
+`books/christmas-carol.json`을 말투와 난이도의 본보기로 `books/<id>.json`을 만듭니다. `id`는 영문 소문자, 숫자, 하이픈만 씁니다. `books/meditations.json`은 파일 형식만 참고하고, 딱딱한 말투와 난이도는 따르지 않습니다.
 
 | 장 | `label` | 비문학 | 문학 |
 |---|---|---|---|
