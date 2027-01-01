@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 const LABELS = ['왜 읽나', '뼈대', '핵심', '깊이', '내 것으로'];
-const CATEGORIES = ['철학', '문학', '역사', '사회', '과학', '경제', '심리', '자기계발'];
+const CATEGORIES = ['철학', '문학', '역사', '사회', '과학', '경제', '심리', '자기계발', '에세이', '생활'];
 const errors = [];
 const text = v => typeof v === 'string' && v.trim() !== '';
 const readJSON = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'books', f), 'utf8'));
