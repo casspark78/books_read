@@ -307,7 +307,10 @@ async function start() {
   applySettings();
   try {
     const ids = await getJSON('books/index.json');
-    books = await Promise.all(ids.map(id => getJSON(`books/${id}.json`)));
+    // 한 권을 못 받아도(오프라인에서 새 책 등) 나머지는 읽을 수 있게 한다
+    const results = await Promise.allSettled(ids.map(id => getJSON(`books/${id}.json`)));
+    books = results.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!books.length) throw new Error('불러온 책이 없음');
   } catch (e) {
     console.error(e);
     app.replaceChildren(h('div', { class: 'screen' },

@@ -13,13 +13,9 @@ python3 -m http.server 8000
 
 ## 책 추가
 
-1. `books/meditations.json`을 본떠 `books/<id>.json`을 만듭니다. 파일 안의 `id`도 같게 맞춥니다.
-2. `books/index.json`에 `<id>`를 추가합니다. 이 순서대로 오늘의 책이 됩니다.
-
-본문은 5장, 장마다 400자 안팎이 기준입니다. 다섯 장이 모두 한 화면에 들어가도록 글자 크기가 자동으로 정해지므로,
-한 장이라도 길면 책 전체 글자가 작아집니다.
-블록 종류는 `p`, `h`, `quote`, `ask`, `steps`, `pair`입니다.
-`review`의 두 질문은 처음 읽은 날로부터 3일, 7일 뒤에 나옵니다.
+[BOOKS.md](BOOKS.md)의 기준을 따르고, 배포 전에 `node tools/check.js`로 검사합니다(Playwright 필요).
+격일 새벽에 예약 작업이 같은 지침으로 한 권씩 추가합니다.
+`books/index.json`의 순서대로 오늘의 책이 됩니다.
 
 ## 기록
 
