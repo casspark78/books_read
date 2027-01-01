@@ -130,7 +130,7 @@ function todayView() {
       bars(doneToday ? 5 : progress)),
     h('a', { class: `btn${doneToday ? ' plain' : ''}`, href: `#/read/${book.id}` },
       doneToday ? '다시 펼쳐 보기' : progress ? '이어서 읽기' : record ? '다시 읽기' : '5분 읽기'),
-    doneToday && h('p', { class: 'muted' }, '오늘 읽기를 마쳤어요. 메모는 서재에서 볼 수 있어요.'),
+    doneToday && h('p', { class: 'muted' }, '오늘 읽기를 마쳤어요. 메모는 책의 마지막 장을 넘기면 볼 수 있어요.'),
     tabs('#/'));
 }
 
@@ -146,6 +146,7 @@ const blocks = {
 
 function readerView(book) {
   const total = book.pages.length;
+  const record = state.records[book.id];
   let current = Math.max(0, (state.progress[book.id] ?? 1) - 1);
   const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
@@ -155,7 +156,9 @@ function readerView(book) {
   const end = h('section', { class: 'page end', 'aria-label': '다 읽음' },
     h('h2', {}, '다섯 장을 다 읽었어요'),
     h('p', {}, book.oneLine),
-    h('a', { class: 'btn', href: `#/finish/${book.id}` }, '퀴즈로 확인하기'));
+    h('a', { class: 'btn', href: `#/finish/${book.id}` }, '퀴즈로 확인하기'),
+    record?.score != null && h('p', { class: 'muted' }, `지난 퀴즈 ${record.score}/${book.quiz.length}`),
+    record?.memo && h('div', { class: 'ask memo' }, h('small', {}, '내 메모'), record.memo));
   const track = h('div', { class: 'pages', onscroll: () => {
     const i = Math.round(track.scrollLeft / track.clientWidth);
     if (i !== current && i <= total) show(i);
@@ -264,16 +267,12 @@ function finishView(book) {
 function libraryView() {
   return h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('h1', { tabindex: '-1' }, '서재'), settingsButton()),
-    books.map(book => {
+    h('div', { class: 'shelf' }, books.map(book => {
       const r = state.records[book.id];
-      const status = !r ? '아직 읽지 않음' : r.score == null ? null : `퀴즈 ${r.score}/${book.quiz.length}`;
-      return h('section', { class: 'card' },
-        h('a', { class: 'book-row', href: `#/read/${book.id}` },
-          h('div', { class: 'spine', style: `--book:${book.color}` }),
-          h('div', {}, h('h2', {}, book.title), h('p', {}, book.author), status && h('p', { class: 'muted' }, status)),
-          r && h('div', { class: 'stamp' }, h('strong', {}, '읽음'), h('span', {}, r.dates.at(-1).slice(2).replaceAll('-', '.')))),
-        r?.memo && h('p', { class: 'memo' }, r.memo));
-    }),
+      return h('a', { class: 'card book-row', href: `#/read/${book.id}` },
+        h('div', {}, h('h2', {}, book.title), h('p', {}, book.author)),
+        r && h('div', { class: 'stamp' }, h('strong', {}, '읽음'), h('span', {}, r.dates.at(-1).slice(2).replaceAll('-', '.'))));
+    })),
     tabs('#/library'));
 }
 
