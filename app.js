@@ -266,13 +266,12 @@ function libraryView() {
     h('div', { class: 'top' }, h('h1', { tabindex: '-1' }, '서재'), settingsButton()),
     books.map(book => {
       const r = state.records[book.id];
-      const status = r
-        ? `${r.dates.at(-1).replaceAll('-', '.')} 읽음${r.score == null ? '' : `, 퀴즈 ${r.score}/${book.quiz.length}`}`
-        : '아직 읽지 않음';
+      const status = !r ? '아직 읽지 않음' : r.score == null ? null : `퀴즈 ${r.score}/${book.quiz.length}`;
       return h('section', { class: 'card' },
         h('a', { class: 'book-row', href: `#/read/${book.id}` },
           h('div', { class: 'spine', style: `--book:${book.color}` }),
-          h('div', {}, h('h2', {}, book.title), h('p', {}, book.author), h('p', { class: 'muted' }, status))),
+          h('div', {}, h('h2', {}, book.title), h('p', {}, book.author), status && h('p', { class: 'muted' }, status)),
+          r && h('div', { class: 'stamp' }, h('strong', {}, '읽음'), h('span', {}, r.dates.at(-1).slice(2).replaceAll('-', '.')))),
         r?.memo && h('p', { class: 'memo' }, r.memo));
     }),
     tabs('#/library'));
